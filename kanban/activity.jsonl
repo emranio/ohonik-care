@@ -1,0 +1,64 @@
+{"timestamp":"2026-06-06T22:24:53.538241375+02:00","action":"create","task_id":1,"detail":"Stage 00: Foundations"}
+{"timestamp":"2026-06-06T22:24:53.598257201+02:00","action":"create","task_id":2,"detail":"Stage 01: Auth and profile"}
+{"timestamp":"2026-06-06T22:24:53.64826234+02:00","action":"create","task_id":3,"detail":"Stage 02: Intelligent intake"}
+{"timestamp":"2026-06-06T22:24:53.702906108+02:00","action":"create","task_id":4,"detail":"Stage 03: Libraries and asset pipeline"}
+{"timestamp":"2026-06-06T22:24:53.75460876+02:00","action":"create","task_id":5,"detail":"Stage 04: AI plans and safety layer"}
+{"timestamp":"2026-06-06T22:24:53.802987051+02:00","action":"create","task_id":6,"detail":"Stage 05: Daily loop and tracking"}
+{"timestamp":"2026-06-06T22:24:53.85788343+02:00","action":"create","task_id":7,"detail":"Stage 06: Progress adaptation and stages"}
+{"timestamp":"2026-06-06T22:24:53.901722869+02:00","action":"create","task_id":8,"detail":"Stage 07: Community and coaching"}
+{"timestamp":"2026-06-06T22:24:53.956179447+02:00","action":"create","task_id":9,"detail":"Stage 08: Monetization and payments"}
+{"timestamp":"2026-06-06T22:24:54.00999101+02:00","action":"create","task_id":10,"detail":"Stage 09: Controller admin"}
+{"timestamp":"2026-06-06T22:24:54.059615519+02:00","action":"create","task_id":11,"detail":"Stage 10: Perf PWA packaging release"}
+{"timestamp":"2026-06-06T22:24:54.113380454+02:00","action":"create","task_id":12,"detail":"Verification: Playwright and Alumnium smoke"}
+{"timestamp":"2026-06-06T22:24:54.163352783+02:00","action":"create","task_id":13,"detail":"Database: Remote Postgres integration"}
+{"timestamp":"2026-06-06T22:25:13.896901184+02:00","action":"move","task_id":1,"detail":"todo -\u003e in-progress"}
+{"timestamp":"2026-06-06T23:18:33.361351658+02:00","action":"move","task_id":1,"detail":"in-progress -\u003e done"}
+{"timestamp":"2026-06-06T23:18:33.472186547+02:00","action":"edit","task_id":1,"detail":"Stage 00: Foundations"}
+{"timestamp":"2026-06-06T23:18:52.246453401+02:00","action":"move","task_id":2,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.247250688+02:00","action":"move","task_id":3,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.247706066+02:00","action":"move","task_id":4,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.248500176+02:00","action":"move","task_id":5,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.249022671+02:00","action":"move","task_id":6,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.249598914+02:00","action":"move","task_id":7,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.250082226+02:00","action":"move","task_id":8,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.250522466+02:00","action":"move","task_id":9,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.251029872+02:00","action":"move","task_id":10,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.251526928+02:00","action":"move","task_id":11,"detail":"todo -\u003e review"}
+{"timestamp":"2026-06-06T23:18:52.325743776+02:00","action":"edit","task_id":2,"detail":"Stage 01: Auth and profile"}
+{"timestamp":"2026-06-06T23:18:52.32633618+02:00","action":"edit","task_id":3,"detail":"Stage 02: Intelligent intake"}
+{"timestamp":"2026-06-06T23:18:52.326825041+02:00","action":"edit","task_id":4,"detail":"Stage 03: Libraries and asset pipeline"}
+{"timestamp":"2026-06-06T23:18:52.328234418+02:00","action":"edit","task_id":5,"detail":"Stage 04: AI plans and safety layer"}
+{"timestamp":"2026-06-06T23:18:52.32904013+02:00","action":"edit","task_id":6,"detail":"Stage 05: Daily loop and tracking"}
+{"timestamp":"2026-06-06T23:18:52.329510807+02:00","action":"edit","task_id":7,"detail":"Stage 06: Progress adaptation and stages"}
+{"timestamp":"2026-06-06T23:18:52.329833679+02:00","action":"edit","task_id":8,"detail":"Stage 07: Community and coaching"}
+{"timestamp":"2026-06-06T23:18:52.330245647+02:00","action":"edit","task_id":9,"detail":"Stage 08: Monetization and payments"}
+{"timestamp":"2026-06-06T23:18:52.330788479+02:00","action":"edit","task_id":10,"detail":"Stage 09: Controller admin"}
+{"timestamp":"2026-06-06T23:18:52.331349194+02:00","action":"edit","task_id":11,"detail":"Stage 10: Perf PWA packaging release"}
+{"timestamp":"2026-06-06T23:18:52.408646844+02:00","action":"move","task_id":12,"detail":"todo -\u003e done"}
+{"timestamp":"2026-06-06T23:18:52.486876671+02:00","action":"edit","task_id":12,"detail":"Verification: Playwright and Alumnium smoke"}
+{"timestamp":"2026-06-06T23:18:52.56914685+02:00","action":"edit","task_id":13,"detail":"Database: Remote Postgres integration"}
+{"timestamp":"2026-06-06T23:18:52.569306177+02:00","action":"block","task_id":13,"detail":"Provided remote Postgres rejected password authentication with code 28P01. Local Docker Postgres on localhost:5433 used for verification."}
+{"timestamp":"2026-06-06T23:18:52.569361019+02:00","action":"claim","task_id":13,"detail":"crow-blaze"}
+{"timestamp":"2026-06-06T23:54:48.394916034+02:00","action":"edit","task_id":13,"detail":"Database: Remote Postgres integration"}
+{"timestamp":"2026-06-06T23:54:48.395386262+02:00","action":"unblock","task_id":13,"detail":"Database: Remote Postgres integration"}
+{"timestamp":"2026-06-06T23:54:48.459176796+02:00","action":"move","task_id":13,"detail":"todo -\u003e done"}
+{"timestamp":"2026-06-07T00:27:20.634607903+02:00","action":"edit","task_id":2,"detail":"Stage 01: Auth and profile"}
+{"timestamp":"2026-06-07T00:27:20.646379429+02:00","action":"edit","task_id":3,"detail":"Stage 02: Intelligent intake"}
+{"timestamp":"2026-06-07T00:27:20.663042501+02:00","action":"edit","task_id":4,"detail":"Stage 03: Libraries and asset pipeline"}
+{"timestamp":"2026-06-07T00:27:20.663890414+02:00","action":"edit","task_id":5,"detail":"Stage 04: AI plans and safety layer"}
+{"timestamp":"2026-06-07T00:27:20.66471827+02:00","action":"edit","task_id":6,"detail":"Stage 05: Daily loop and tracking"}
+{"timestamp":"2026-06-07T00:27:20.665389945+02:00","action":"edit","task_id":7,"detail":"Stage 06: Progress adaptation and stages"}
+{"timestamp":"2026-06-07T00:27:20.666901248+02:00","action":"edit","task_id":8,"detail":"Stage 07: Community and coaching"}
+{"timestamp":"2026-06-07T00:27:20.667564196+02:00","action":"edit","task_id":9,"detail":"Stage 08: Monetization and payments"}
+{"timestamp":"2026-06-07T00:27:20.668249114+02:00","action":"edit","task_id":10,"detail":"Stage 09: Controller admin"}
+{"timestamp":"2026-06-07T00:27:20.668762023+02:00","action":"edit","task_id":11,"detail":"Stage 10: Perf PWA packaging release"}
+{"timestamp":"2026-06-07T00:27:35.179471544+02:00","action":"move","task_id":2,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.180373528+02:00","action":"move","task_id":3,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.18090983+02:00","action":"move","task_id":4,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.181507757+02:00","action":"move","task_id":5,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.182192476+02:00","action":"move","task_id":6,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.182750037+02:00","action":"move","task_id":7,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.183268114+02:00","action":"move","task_id":8,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.183888613+02:00","action":"move","task_id":9,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.184509704+02:00","action":"move","task_id":10,"detail":"review -\u003e done"}
+{"timestamp":"2026-06-07T00:27:35.18516638+02:00","action":"move","task_id":11,"detail":"review -\u003e done"}

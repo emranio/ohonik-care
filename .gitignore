@@ -1,0 +1,16 @@
+node_modules/
+bun.lockb
+dist/
+out/
+.next/
+.turbo/
+.alumnium/
+.env
+.env.*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+kanban/.lock
+.DS_Store
