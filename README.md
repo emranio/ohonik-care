@@ -2,6 +2,24 @@
 
 A personalised, safety-first health & fitness coach, built for Bangladesh — AI-generated, condition-aware diet plans built on Bangladeshi food, plus home/no-equipment exercise plans, with a deterministic safety layer over all AI output. Offline-first, bilingual (English now, Bangla later), tablet/mobile-optimised.
 
+## Running the app
+
+```bash
+bun install
+bun run db:migrate
+bun run db:seed
+bun run dev
+```
+
+Open:
+
+- app: http://localhost:5173
+- controller: http://localhost:3001
+- API: http://localhost:8787/health
+
+Create a dedicated local Postgres database (for example `ohonik_care`) and set
+`DATABASE_URL` in ignored `.env`. Do not commit secrets into `.env`.
+
 ## Repository layout (target)
 
 A **monorepo** with shared packages:

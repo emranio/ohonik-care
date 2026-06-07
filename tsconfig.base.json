@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@ohonik/types": ["packages/types/src/index.ts"],
+      "@ohonik/api-client": ["packages/api-client/src/index.ts"],
+      "@ohonik/design-system": ["packages/design-system/src/index.tsx"],
+      "@ohonik/design-system/styles": ["packages/design-system/src/styles.css"],
+      "@ohonik/i18n": ["packages/i18n/src/index.ts"]
+    }
+  }
+}
