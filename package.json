@@ -22,6 +22,8 @@
     "infra:reset": "docker compose -f infra/docker-compose.yml down -v && docker compose -f infra/docker-compose.yml up -d",
     "db:migrate": "bun run --cwd server db:migrate",
     "db:seed": "bun run --cwd server db:seed",
+    "db:backup": "bun run --cwd server db:backup",
+    "db:create-admin": "bun run --cwd server db:create-admin",
     "i18n:check": "bun run --cwd packages/i18n i18n:check",
     "clean": "rm -rf node_modules bun.lockb bun.lock server/node_modules app-frontend/node_modules controller-frontend/node_modules packages/*/node_modules app-frontend/dist controller-frontend/out controller-frontend/.next"
   },

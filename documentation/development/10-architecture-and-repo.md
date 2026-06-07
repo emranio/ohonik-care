@@ -522,8 +522,8 @@ PROMPT_VERSION=2026-06-01
 S3_ENDPOINT=http://localhost:9000
 S3_REGION=auto
 S3_BUCKET=ohonik-media
-S3_ACCESS_KEY_ID=ohonikminio
-S3_SECRET_ACCESS_KEY=ohonikminio
+S3_ACCESS_KEY_ID=change-me
+S3_SECRET_ACCESS_KEY=change-me
 S3_PUBLIC_BASE_URL=http://localhost:9000/ohonik-media   # what clients fetch media from
 
 # Payments (later; bKash/Nagad/card) — server-only
@@ -585,8 +585,8 @@ services:
     image: minio/minio
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ohonikminio
-      MINIO_ROOT_PASSWORD: ohonikminio
+      - MINIO_ROOT_USER
+      - MINIO_ROOT_PASSWORD
     ports: ["9000:9000", "9001:9001"]   # API + console
     volumes: ["miniodata:/data"]
 
@@ -595,7 +595,7 @@ services:
     depends_on: [minio]
     entrypoint: >
       /bin/sh -c "
-      mc alias set local http://minio:9000 ohonikminio ohonikminio &&
+      mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
       mc mb -p local/ohonik-media &&
       mc anonymous set download local/ohonik-media || true"
 

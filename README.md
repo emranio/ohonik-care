@@ -20,6 +20,18 @@ Open:
 Create a dedicated local Postgres database (for example `ohonik_care`) and set
 `DATABASE_URL` in ignored `.env`. Do not commit secrets into `.env`.
 
+## Production hardening
+
+- Protect `controller-frontend` with admin login. Optionally add platform Basic Auth by setting
+  `CONTROLLER_BASIC_AUTH_USER` and `CONTROLLER_BASIC_AUTH_PASSWORD`.
+- Create the first admin with `ADMIN_PHONE`, `ADMIN_NAME`, `ADMIN_PASSWORD`, then run
+  `bun run db:create-admin`.
+- Run `bun run db:backup` from a scheduler. Store resulting dumps outside the app host and test
+  restore before launch.
+- API exposes `/health` for liveness and `/ready` for DB/storage readiness. Admin-only health and
+  audit endpoints live under `/v1/admin/*`.
+- Rotate any key pasted into chat before deployment.
+
 ## Repository layout (target)
 
 A **monorepo** with shared packages:

@@ -9,6 +9,8 @@ out/
 .env.*
 !.env.example
 coverage/
+backups/
+server/backups/
 playwright-report/
 test-results/
 *.tsbuildinfo

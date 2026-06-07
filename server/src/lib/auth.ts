@@ -13,11 +13,11 @@ export async function verifyPassword(password: string, hash: string) {
   return Bun.password.verify(`${password}${env.PASSWORD_PEPPER}`, hash);
 }
 
-export async function signAccessToken(userId: string) {
+export async function signAccessToken(userId: string, expiresIn = "12h") {
   return new SignJWT({ sub: userId })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(expiresIn)
     .sign(secret);
 }
 

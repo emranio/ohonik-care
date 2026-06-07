@@ -14,6 +14,12 @@ export const EntityNameSchema = z.enum([
   "plans",
 ]);
 export const OutboxOpKindSchema = z.enum(["upsert", "delete"]);
+export const PasswordSchema = z
+  .string()
+  .min(10)
+  .max(120)
+  .regex(/[A-Za-z]/, "Password must include a letter")
+  .regex(/[0-9]/, "Password must include a number");
 
 export const ErrorEnvelopeSchema = z.object({
   error: z.object({
@@ -37,12 +43,12 @@ export const ReadyResponseSchema = z.object({
 export const RegisterRequestSchema = z.object({
   phone: z.string().min(6).max(24),
   name: z.string().min(2).max(120),
-  password: z.string().min(6).max(120),
+  password: PasswordSchema,
 });
 
 export const LoginRequestSchema = z.object({
   phone: z.string().min(6).max(24),
-  password: z.string().min(6).max(120),
+  password: PasswordSchema,
 });
 
 export const UserSchema = z.object({
@@ -124,6 +130,9 @@ export const SafetyEvaluationSchema = z.object({
   requiresDoctorConfirm: z.boolean(),
   violations: z.array(z.string()),
   adjustments: z.array(z.string()),
+  blockedActions: z.array(z.string()).default([]),
+  medicalReviewReasons: z.array(z.string()).default([]),
+  disclaimer: z.string().default("This is wellness guidance, not medical diagnosis."),
 });
 
 export const PlanSchema = z.object({
@@ -217,12 +226,22 @@ export const SubscriptionSchema = z.object({
   expiresAt: z.string().nullable(),
 });
 
+export const AdminOverviewSchema = z.object({
+  users: z.number(),
+  plans: z.number(),
+  logs: z.number(),
+  foods: z.number(),
+  exercises: z.number(),
+  auditLogs: z.number().optional(),
+});
+
 export type Locale = z.infer<typeof LocaleSchema>;
 export type User = z.infer<typeof UserSchema>;
 export type Profile = z.infer<typeof ProfileSchema>;
 export type IntakeSession = z.infer<typeof IntakeSessionSchema>;
 export type Food = z.infer<typeof FoodSchema>;
 export type Exercise = z.infer<typeof ExerciseSchema>;
+export type SafetyEvaluation = z.infer<typeof SafetyEvaluationSchema>;
 export type Plan = z.infer<typeof PlanSchema>;
 export type TrackingLog = z.infer<typeof TrackingLogSchema>;
 export type PushRequest = z.infer<typeof PushRequestSchema>;

@@ -15,6 +15,13 @@ const EnvSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL_PLANS: z.string().default("gpt-4.1-mini"),
   VERIFICATION_PROVIDER: z.enum(["noop"]).default("noop"),
+  AUTH_LOCKOUT_THRESHOLD: z.coerce.number().int().positive().default(5),
+  AUTH_LOCKOUT_MINUTES: z.coerce.number().int().positive().default(15),
+  RATE_LIMIT_GENERAL_PER_MINUTE: z.coerce.number().int().positive().default(240),
+  RATE_LIMIT_AUTH_PER_MINUTE: z.coerce.number().int().positive().default(20),
+  RATE_LIMIT_PLAN_PER_HOUR: z.coerce.number().int().positive().default(12),
+  BACKUP_DIR: z.string().default("./backups"),
+  BACKUP_RETENTION_DAYS: z.coerce.number().int().positive().default(14),
 });
 
 export const env = EnvSchema.parse(process.env);

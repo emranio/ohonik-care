@@ -1,4 +1,5 @@
 import {
+  AdminOverviewSchema,
   AuthResponseSchema,
   ExerciseSchema,
   FoodSchema,
@@ -127,7 +128,7 @@ export function createApiClient(options: ClientOptions) {
         request(`/v1/sync/pull?since=${cursor}`, PullResponseSchema, { method: "GET" }),
     },
     admin: {
-      overview: () => request("/v1/admin/overview", UserSchema.passthrough(), { method: "GET" }),
+      overview: () => request("/v1/admin/overview", AdminOverviewSchema, { method: "GET" }),
     },
   };
 }

@@ -9,7 +9,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "bun test",
     "db:migrate": "bun src/db/migrate.ts",
-    "db:seed": "bun src/db/seed.ts"
+    "db:seed": "bun src/db/seed.ts",
+    "db:backup": "bun src/db/backup.ts",
+    "db:create-admin": "bun src/db/create-admin.ts"
   },
   "dependencies": {
     "@ohonik/types": "workspace:*",
