@@ -17,6 +17,11 @@ create table if not exists users (
   updated_at timestamptz not null default now()
 )`;
 
+await sql`alter table users add column if not exists failed_login_count int not null default 0`;
+await sql`alter table users add column if not exists locked_until timestamptz`;
+await sql`alter table users add column if not exists last_login_at timestamptz`;
+await sql`alter table users add column if not exists last_login_ip text`;
+
 await sql`
 create table if not exists profiles (
   id uuid primary key default gen_random_uuid(),
@@ -157,9 +162,23 @@ create table if not exists change_log (
   changed_at timestamptz not null default now()
 )`;
 
+await sql`
+create table if not exists audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  actor_user_id uuid references users(id) on delete set null,
+  action text not null,
+  target_type text,
+  target_id text,
+  ip text,
+  user_agent text,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+)`;
+
 await sql`create index if not exists change_log_seq_idx on change_log(server_seq)`;
 await sql`create index if not exists plans_user_idx on plans(user_id, created_at desc)`;
 await sql`create index if not exists tracking_user_idx on tracking_logs(user_id, logged_at desc)`;
+await sql`create index if not exists audit_logs_created_idx on audit_logs(created_at desc)`;
 
 console.log("Database migrated");
 await closeDb();

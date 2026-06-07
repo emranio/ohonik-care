@@ -1,5 +1,3 @@
-"use client";
-
 import { Card } from "@ohonik/design-system";
 import {
   Activity,
@@ -11,6 +9,8 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { logoutAction } from "../app/login/actions";
+import { requireAdmin } from "../lib/auth";
 
 const links = [
   ["/", "Overview", Activity],
@@ -23,7 +23,8 @@ const links = [
   ["/payments/", "Payments", CreditCard],
 ] as const;
 
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export async function AdminShell({ children }: { children: React.ReactNode }) {
+  const admin = await requireAdmin();
   return (
     <div className="controller-grid">
       <aside className="border-r border-[var(--color-border)] bg-[var(--color-surface)] p-5">
@@ -33,7 +34,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <strong>Ohonik</strong>
-            <p className="m-0 text-sm text-[var(--color-muted)]">Controller</p>
+            <p className="m-0 text-sm text-[var(--color-muted)]">{admin.name}</p>
           </div>
         </div>
         <nav className="grid gap-1">
@@ -48,6 +49,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </a>
           ))}
         </nav>
+        <form action={logoutAction} className="mt-8">
+          <button
+            type="submit"
+            className="min-h-[44px] w-full rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 text-left font-bold"
+          >
+            Sign out
+          </button>
+        </form>
       </aside>
       <main className="p-8">
         <Card className="min-h-[calc(100vh-64px)] p-6">{children}</Card>

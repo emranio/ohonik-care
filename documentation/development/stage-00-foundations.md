@@ -86,7 +86,7 @@ The product's promise — a **safety-first, offline-first** coach that "works on
 
 ### 5.1 Infra (docker-compose)
 
-- [ ] `infra/docker-compose.yml` per [`./10` §11](./10-architecture-and-repo.md): `postgres:16` (user/pw/db `ohonik`, healthcheck `pg_isready`, `pgdata` volume, `initdb` mount), `minio` (root user/pw `ohonikminio`, ports 9000/9001, `miniodata`), `createbuckets` one-shot (`mc mb ohonik-media` + `anonymous set download`).
+- [ ] `infra/docker-compose.yml` per [`./10` §11](./10-architecture-and-repo.md): `postgres:16` (local placeholder user/pw/db, healthcheck `pg_isready`, `pgdata` volume, `initdb` mount), `minio` (placeholder root user/pw, ports 9000/9001, `miniodata`), `createbuckets` one-shot (`mc mb ohonik-media` + `anonymous set download`).
 - [ ] `infra/postgres/initdb/` — enable extensions used by the schema (e.g. `pgcrypto`/`uuid-ossp` for UUIDs; `citext` if needed by later phone/email handling per [`./16`](./16-auth-security-and-privacy.md)).
 - [ ] `infra/scripts/bootstrap.sh` (wraps env copy → install → infra up → migrate → seed), `reset-db.sh` (`infra:reset` + migrate + seed), `seed.sh`.
 - [ ] Verify `bun run infra:up` → both containers healthy; MinIO console at `:9001`; bucket present.

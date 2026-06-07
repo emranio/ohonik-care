@@ -11,7 +11,8 @@ export function Placeholder({ title, copy }: { title: string; copy: string }) {
       <div className="mt-6 rounded-[8px] border border-[var(--color-border)] bg-[var(--color-surface-2)] p-5">
         <strong>API-backed module scaffolded</strong>
         <p className="mb-0 text-[var(--color-muted)]">
-          Static export ready; real mutation forms attach to `/v1/admin/*` endpoints.
+          Protected server-rendered module ready; real mutation forms attach to `/v1/admin/*`
+          endpoints.
         </p>
       </div>
     </AdminShell>

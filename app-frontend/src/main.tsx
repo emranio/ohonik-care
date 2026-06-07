@@ -526,6 +526,7 @@ function DietPayload({ plan }: { plan: Plan }) {
       <SafetyBanner tone={plan.safety.requiresDoctorConfirm ? "warning" : "info"}>
         {plan.safety.adjustments.join(" ") || "Plan passed safety checks."}
       </SafetyBanner>
+      <SafetyBanner>{plan.safety.disclaimer}</SafetyBanner>
       {days.slice(0, 3).map((day) => (
         <Card key={day.day} className="p-4">
           <div className="mb-3 flex items-center justify-between">
@@ -562,6 +563,9 @@ function ExercisePayload({ plan }: { plan: Plan }) {
     <div className="grid gap-4">
       <SafetyBanner>
         Stop if chest pain, dizziness, severe breathlessness, or sharp joint pain appears.
+      </SafetyBanner>
+      <SafetyBanner tone={plan.safety.requiresDoctorConfirm ? "warning" : "info"}>
+        {plan.safety.disclaimer}
       </SafetyBanner>
       {sessions.map((session) => (
         <Card key={session.day} className="p-4">

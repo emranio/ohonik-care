@@ -1,4 +1,5 @@
 import {
+  AdminOverviewSchema,
   AuthResponseSchema,
   ExerciseSchema,
   FoodSchema,
@@ -6,57 +7,102 @@ import {
   LoginRequestSchema,
   PlanGenerateRequestSchema,
   PlanSchema,
+  type Profile,
   ProfileSchema,
   PushRequestSchema,
   RegisterRequestSchema,
+  type SafetyEvaluation,
   TrackingCreateRequestSchema,
   UserSchema,
 } from "@ohonik/types";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
-import { logger } from "hono/logger";
 import { getAiProvider } from "./ai/provider";
 import { sql } from "./db/client";
-import { corsOrigins } from "./env";
+import { corsOrigins, env } from "./env";
+import { clientIp, writeAudit } from "./lib/audit";
 import { hashPassword, signAccessToken, verifyPassword } from "./lib/auth";
-import { currentUser, type HonoEnv, jsonError, requireUser, toApiError } from "./lib/http";
+import {
+  currentUser,
+  type HonoEnv,
+  jsonError,
+  requireAdmin,
+  requireUser,
+  toApiError,
+} from "./lib/http";
+import { requestLogger } from "./lib/logger";
+import { rateLimit } from "./lib/rate-limit";
 import { evaluateSafety } from "./safety/engine";
 
 export const app = new Hono<HonoEnv>();
 
-app.use("*", logger());
+app.use("*", requestLogger);
+app.use("*", async (c, next) => {
+  await next();
+  c.header("x-content-type-options", "nosniff");
+  c.header("x-frame-options", "DENY");
+  c.header("referrer-policy", "no-referrer");
+  c.header("permissions-policy", "camera=(), microphone=(), geolocation=()");
+  if (new URL(c.req.url).pathname.startsWith("/v1/auth")) c.header("cache-control", "no-store");
+});
 app.use(
   "*",
   cors({
-    origin: (origin) => (corsOrigins.includes(origin) ? origin : (corsOrigins[0] ?? origin)),
+    origin: (origin) => (origin && corsOrigins.includes(origin) ? origin : ""),
     allowHeaders: ["content-type", "authorization", "x-device-id", "accept-language"],
     allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   }),
 );
+app.use("*", rateLimit);
 
 app.onError((error, c) => {
-  console.error(error);
   const apiError = toApiError(error);
+  if (apiError.status >= 500) console.error(error);
   return c.json(apiError.body, apiError.status as any);
 });
 
-app.get("/health", (c) => c.json({ ok: true, version: "0.1.0" }));
+app.get("/health", (c) =>
+  c.json({
+    ok: true,
+    version: "0.1.0",
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  }),
+);
 
 app.get("/ready", async (c) => {
+  const started = performance.now();
   try {
     await sql`select 1`;
-    return c.json({ ok: true, db: true, storage: true });
+    return c.json({
+      ok: true,
+      db: true,
+      storage: true,
+      checks: {
+        db: { ok: true, latencyMs: Math.round(performance.now() - started) },
+        storage: { ok: true, provider: "not_configured" },
+      },
+    });
   } catch {
-    return c.json({ ok: false, db: false, storage: false }, 503 as any);
+    return c.json(
+      {
+        ok: false,
+        db: false,
+        storage: false,
+        checks: { db: { ok: false, latencyMs: Math.round(performance.now() - started) } },
+      },
+      503 as any,
+    );
   }
 });
 
 app.post("/v1/auth/register", async (c) => {
   const body = RegisterRequestSchema.parse(await c.req.json());
+  const phone = normalizePhone(body.phone);
   const passwordHash = await hashPassword(body.password);
   const rows = await sql`
     insert into users (phone, name, password_hash)
-    values (${body.phone}, ${body.name}, ${passwordHash})
+    values (${phone}, ${body.name.trim()}, ${passwordHash})
     returning id, phone, name, role, locale, theme, subscription_tier as "subscriptionTier"
   `.catch((error) => {
     if (String(error).includes("duplicate"))
@@ -66,22 +112,27 @@ app.post("/v1/auth/register", async (c) => {
   const user = UserSchema.parse(rows[0]);
   await sql`insert into subscriptions (user_id, tier, status) values (${user.id}, 'free', 'active') on conflict do nothing`;
   await sql`insert into intake_sessions (user_id) values (${user.id}) on conflict do nothing`;
+  await writeAudit(c, {
+    action: "auth.register",
+    actor: user,
+    targetType: "user",
+    targetId: user.id,
+  });
   const accessToken = await signAccessToken(user.id);
   return c.json(AuthResponseSchema.parse({ user, accessToken }));
 });
 
 app.post("/v1/auth/login", async (c) => {
   const body = LoginRequestSchema.parse(await c.req.json());
-  const rows = await sql`
-    select id, phone, name, password_hash, role, locale, theme, subscription_tier as "subscriptionTier"
-    from users where phone = ${body.phone}
-  `;
-  const row = rows[0];
-  if (!row || !(await verifyPassword(body.password, row.password_hash))) {
-    throw jsonError("invalid_credentials", "Invalid phone or password", 401);
-  }
-  const user = UserSchema.parse(row);
+  const user = await authenticatePassword(c, body);
   const accessToken = await signAccessToken(user.id);
+  return c.json(AuthResponseSchema.parse({ user, accessToken }));
+});
+
+app.post("/v1/admin/auth/login", async (c) => {
+  const body = LoginRequestSchema.parse(await c.req.json());
+  const user = await authenticatePassword(c, body, { adminOnly: true });
+  const accessToken = await signAccessToken(user.id, "8h");
   return c.json(AuthResponseSchema.parse({ user, accessToken }));
 });
 
@@ -90,6 +141,8 @@ app.get("/v1/auth/me", async (c) => {
   if (!user) throw jsonError("unauthorized", "Authentication required", 401);
   return c.json(UserSchema.parse(user));
 });
+
+app.get("/v1/admin/me", requireAdmin, async (c) => c.json(UserSchema.parse(c.get("user"))));
 
 app.get("/v1/profile", requireUser, async (c) => {
   const user = c.get("user");
@@ -192,8 +245,24 @@ app.post("/v1/plans/generate", requireUser, async (c) => {
       provider_error: error instanceof Error ? error.message : "provider_error",
     }));
   const safety = evaluateSafety(profile, aiDraft);
+  if (safety.outcome === "blocked") {
+    await writeAudit(c, {
+      action: "plan.generate.blocked",
+      actor: user,
+      targetType: "user",
+      targetId: user.id,
+      metadata: { type: request.type, violations: safety.violations },
+    });
+    throw jsonError(
+      "medical_review_required",
+      "Medical review required before generating this plan.",
+      409,
+    );
+  }
   const payload =
-    request.type === "diet" ? await buildDietPayload(profile) : await buildExercisePayload(profile);
+    request.type === "diet"
+      ? await buildDietPayload(profile, safety)
+      : await buildExercisePayload(profile, safety);
   const title = request.type === "diet" ? "Bangladeshi balanced diet plan" : "Home workout plan";
   const summary =
     request.type === "diet"
@@ -287,20 +356,68 @@ app.post("/v1/subscriptions/checkout", requireUser, async (c) => {
   return c.json({ ...rows[0], features: featuresForTier(tier) });
 });
 
-app.get("/v1/admin/overview", async (c) => {
-  const [users, plans, logs, foods, exercises] = await Promise.all([
+app.get("/v1/admin/overview", requireAdmin, async (c) => {
+  const [users, plans, logs, foods, exercises, auditLogs] = await Promise.all([
     sql`select count(*)::int as count from users`,
     sql`select count(*)::int as count from plans`,
     sql`select count(*)::int as count from tracking_logs`,
     sql`select count(*)::int as count from food_library`,
     sql`select count(*)::int as count from exercise_library`,
+    sql`select count(*)::int as count from audit_logs`,
+  ]);
+  return c.json(
+    AdminOverviewSchema.parse({
+      users: users[0]?.count ?? 0,
+      plans: plans[0]?.count ?? 0,
+      logs: logs[0]?.count ?? 0,
+      foods: foods[0]?.count ?? 0,
+      exercises: exercises[0]?.count ?? 0,
+      auditLogs: auditLogs[0]?.count ?? 0,
+    }),
+  );
+});
+
+app.get("/v1/admin/health", requireAdmin, async (c) => {
+  const started = performance.now();
+  await sql`select 1`;
+  return c.json({
+    ok: true,
+    db: true,
+    dbLatencyMs: Math.round(performance.now() - started),
+    uptimeSeconds: Math.round(process.uptime()),
+    rateLimits: {
+      generalPerMinute: env.RATE_LIMIT_GENERAL_PER_MINUTE,
+      authPerMinute: env.RATE_LIMIT_AUTH_PER_MINUTE,
+      planPerHour: env.RATE_LIMIT_PLAN_PER_HOUR,
+    },
+    backup: {
+      configured: Boolean(env.BACKUP_DIR),
+      retentionDays: env.BACKUP_RETENTION_DAYS,
+    },
+  });
+});
+
+app.get("/v1/admin/audit", requireAdmin, async (c) => {
+  const rows = await sql`
+    select id, action, target_type as "targetType", target_id as "targetId",
+      ip, user_agent as "userAgent", metadata, created_at as "createdAt"
+    from audit_logs
+    order by created_at desc
+    limit 100
+  `;
+  return c.json(rows);
+});
+
+app.get("/v1/admin/stats/users", requireAdmin, async (c) => {
+  const [users, admins, locked] = await Promise.all([
+    sql`select count(*)::int as count from users`,
+    sql`select count(*)::int as count from users where role = 'admin'`,
+    sql`select count(*)::int as count from users where locked_until > now()`,
   ]);
   return c.json({
     users: users[0]?.count ?? 0,
-    plans: plans[0]?.count ?? 0,
-    logs: logs[0]?.count ?? 0,
-    foods: foods[0]?.count ?? 0,
-    exercises: exercises[0]?.count ?? 0,
+    admins: admins[0]?.count ?? 0,
+    locked: locked[0]?.count ?? 0,
   });
 });
 
@@ -373,6 +490,88 @@ app.get("/v1/sync/pull", async (c) => {
     server_time: new Date().toISOString(),
   });
 });
+
+async function authenticatePassword(
+  c: Context<HonoEnv>,
+  body: { phone: string; password: string },
+  options: { adminOnly?: boolean } = {},
+) {
+  const phone = normalizePhone(body.phone);
+  const rows = await sql`
+    select id, phone, name, password_hash, role, locale, theme,
+      subscription_tier as "subscriptionTier", failed_login_count, locked_until
+    from users
+    where phone = ${phone}
+  `;
+  const row = rows[0];
+  if (!row) {
+    await writeAudit(c, {
+      action: options.adminOnly ? "admin.login.unknown_phone" : "auth.login.unknown_phone",
+      metadata: { phoneSuffix: phone.slice(-4) },
+    });
+    throw jsonError("invalid_credentials", "Invalid phone or password", 401);
+  }
+
+  if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) {
+    await writeAudit(c, {
+      action: options.adminOnly ? "admin.login.locked" : "auth.login.locked",
+      targetType: "user",
+      targetId: row.id,
+      metadata: { phoneSuffix: phone.slice(-4) },
+    });
+    throw jsonError("account_locked", "Account locked. Try again later.", 423);
+  }
+
+  const valid = await verifyPassword(body.password, row.password_hash);
+  if (!valid) {
+    const failedCount = Number(row.failed_login_count ?? 0) + 1;
+    const lockedUntil =
+      failedCount >= env.AUTH_LOCKOUT_THRESHOLD
+        ? new Date(Date.now() + env.AUTH_LOCKOUT_MINUTES * 60_000)
+        : null;
+    await sql`
+      update users
+      set failed_login_count = ${failedCount}, locked_until = ${lockedUntil}, updated_at = now()
+      where id = ${row.id}
+    `;
+    await writeAudit(c, {
+      action: options.adminOnly ? "admin.login.failed" : "auth.login.failed",
+      targetType: "user",
+      targetId: row.id,
+      metadata: { failedCount, locked: Boolean(lockedUntil) },
+    });
+    throw jsonError("invalid_credentials", "Invalid phone or password", 401);
+  }
+
+  if (options.adminOnly && row.role !== "admin") {
+    await writeAudit(c, {
+      action: "admin.login.forbidden_role",
+      targetType: "user",
+      targetId: row.id,
+      metadata: { role: row.role },
+    });
+    throw jsonError("invalid_credentials", "Invalid phone or password", 401);
+  }
+
+  await sql`
+    update users
+    set failed_login_count = 0, locked_until = null, last_login_at = now(),
+      last_login_ip = ${clientIp(c)}, updated_at = now()
+    where id = ${row.id}
+  `;
+  const user = UserSchema.parse(row);
+  await writeAudit(c, {
+    action: options.adminOnly ? "admin.login.success" : "auth.login.success",
+    actor: user,
+    targetType: "user",
+    targetId: user.id,
+  });
+  return user;
+}
+
+function normalizePhone(phone: string) {
+  return phone.replace(/[\s-]/g, "").trim();
+}
 
 function isRedFlag(code: string) {
   return [
@@ -470,40 +669,93 @@ function safeJson(value: unknown) {
   return sql.json(JSON.parse(JSON.stringify(value)) as any);
 }
 
-async function buildDietPayload(profile: unknown) {
+async function buildDietPayload(profile: Profile, safety: SafetyEvaluation) {
   const foods = await sql`
-    select name_en, category, calories::float, protein::float, carbs::float, fat::float, budget_tier
+    select name_en, category, calories::float, protein::float, carbs::float, fat::float,
+      allergens, budget_tier
     from food_library where active order by budget_tier, category limit 12
   `;
+  const safeFoods = foods.filter((food) => isFoodAllowed(food, profile));
+  const pool = safeFoods.length >= 4 ? safeFoods : foods.filter((food) => !food.allergens?.length);
+  const breakfast = mealTitle(pool, ["protein", "grain", "fruit"], "Balanced breakfast");
+  const lunch = mealTitle(pool, ["grain", "protein", "vegetable"], "Rice, dal and vegetables");
+  const dinner = mealTitle(pool, ["protein", "vegetable", "dairy"], "Light dal and vegetables");
+  const calories = safety.blockedActions.includes("calorie_deficit") ? 1850 : 1650;
   return {
     days: [1, 2, 3, 4, 5, 6, 7].map((day) => ({
       day,
-      calories: 1650,
+      calories,
       meals: [
-        { slot: "breakfast", title: "Egg, roti and seasonal fruit", items: foods.slice(3, 5) },
-        { slot: "lunch", title: "Rice, dal, vegetables and fish", items: foods.slice(0, 4) },
-        { slot: "dinner", title: "Light dal, vegetables and yogurt", items: foods.slice(1, 6) },
+        { slot: "breakfast", title: breakfast, items: pool.slice(0, 3) },
+        { slot: "lunch", title: lunch, items: pool.slice(1, 5) },
+        { slot: "dinner", title: dinner, items: pool.slice(2, 6) },
       ],
     })),
+    safetyNotes: [...safety.adjustments, ...safety.medicalReviewReasons],
     profile,
   };
 }
 
-async function buildExercisePayload(profile: unknown) {
+async function buildExercisePayload(profile: Profile, safety: SafetyEvaluation) {
   const exercises = await sql`
     select name_en, difficulty, minutes, muscles, contraindications, equipment, prompt
     from exercise_library where active order by difficulty, name_en
   `;
+  const safeExercises = exercises.filter((exercise) =>
+    isExerciseAllowed(exercise, profile, safety),
+  );
+  const blocks =
+    safeExercises.length >= 2
+      ? safeExercises
+      : exercises.filter((exercise) => exercise.difficulty === "easy");
   return {
     sessions: [1, 2, 3, 4].map((day) => ({
       day,
-      minutes: 28,
+      minutes: safety.conservativeMode ? 20 : 28,
       warmup: "Breathing, shoulder rolls, easy marching",
-      blocks: exercises.slice(0, 4),
+      blocks: blocks.slice(0, 4),
       cooldown: "Slow walking, calf stretch, relaxed breathing",
     })),
+    safetyNotes: [...safety.adjustments, ...safety.medicalReviewReasons],
     profile,
   };
+}
+
+function isFoodAllowed(food: any, profile: Profile) {
+  const allergies = new Set((profile.allergies ?? []).map((item) => item.toLowerCase()));
+  const allergens = ((food.allergens as string[]) ?? []).map((item) => item.toLowerCase());
+  return !allergens.some(
+    (allergen) => allergies.has(allergen) || allergyFamilyBlocked(allergen, allergies),
+  );
+}
+
+function allergyFamilyBlocked(allergen: string, allergies: Set<string>) {
+  if (allergen === "fish") return allergies.has("seafood");
+  if (allergen === "prawn") return allergies.has("shellfish") || allergies.has("seafood");
+  return false;
+}
+
+function mealTitle(foods: any[], categories: string[], fallback: string) {
+  const names = categories
+    .map((category) => foods.find((food) => food.category === category)?.name_en)
+    .filter(Boolean);
+  return names.length ? names.join(", ") : fallback;
+}
+
+function isExerciseAllowed(exercise: any, profile: Profile, safety: SafetyEvaluation) {
+  const conditions = new Set(profile.conditions ?? []);
+  const contraindications = new Set((exercise.contraindications as string[]) ?? []);
+  if (conditions.has("knee_pain") && contraindications.has("knee_pain_severe")) return false;
+  if (conditions.has("pregnancy") && contraindications.has("pregnancy_late")) return false;
+  if (conditions.has("heart_disease") && contraindications.has("heart_disease_unstable"))
+    return false;
+  if (conditions.has("hypertension_severe") && contraindications.has("hypertension_severe")) {
+    return false;
+  }
+  if (safety.blockedActions.includes("heavy_overhead_lifting")) {
+    return !String(exercise.name_en).toLowerCase().includes("shoulder press");
+  }
+  return true;
 }
 
 function featuresForTier(tier: string) {

@@ -1,22 +1,17 @@
 import { AdminShell } from "../components/AdminShell";
+import { adminFetch } from "../lib/auth";
 
-async function getOverview() {
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8787"}/v1/admin/overview`,
-      {
-        cache: "no-store",
-      },
-    );
-    if (!response.ok) return null;
-    return response.json();
-  } catch {
-    return null;
-  }
-}
+type AdminOverview = {
+  users: number;
+  plans: number;
+  logs: number;
+  foods: number;
+  exercises: number;
+  auditLogs?: number;
+};
 
 export default async function Page() {
-  const overview = await getOverview();
+  const overview = await adminFetch<AdminOverview>("/v1/admin/overview");
   const metrics = {
     users: overview?.users ?? 0,
     plans: overview?.plans ?? 0,
